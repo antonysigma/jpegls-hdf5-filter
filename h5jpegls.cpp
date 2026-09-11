@@ -33,7 +33,7 @@ namespace {
 const H5Z_filter_t H5Z_FILTER_JPEGLS = 32012;
 
 constexpr int INVALID = -1;
-constexpr unsigned int MAX_LOSSY_ERROR = 65535;
+constexpr uint32_t MAX_LOSSY_ERROR = 65535;
 
 jpegls::subchunk_config_t
 getParams(const size_t cd_nelmts, const uint32_t cd_values[]) {
@@ -176,14 +176,14 @@ herr_t h5jpegls_set_local(hid_t dcpl, hid_t type, hid_t) {  // NOLINT
 
     const bool byte_mode = values.size() > 0 && values[0] != 0;
 
-    constexpr unsigned int minus_one = -1;
+    constexpr uint32_t minus_one = -1;
 
-    auto cb_values = [&]() -> const std::array<unsigned int, 4> {
-        unsigned int length = chunkdims[ndims - 1];
-        unsigned int nblocks = (ndims == 1) ? 1 : std::accumulate(
+    auto cb_values = [&]() -> const std::array<uint32_t, 4> {
+        uint32_t length = chunkdims[ndims - 1];
+        uint32_t nblocks = (ndims == 1) ? 1 : std::accumulate(
                 chunkdims, chunkdims + ndims - 1, 1, std::multiplies<int>());
 
-        unsigned int typesize = H5Tget_size(type);
+        uint32_t typesize = H5Tget_size(type);
         if (typesize == 0) {
             return {minus_one, 0, 0};
         }
@@ -200,7 +200,9 @@ herr_t h5jpegls_set_local(hid_t dcpl, hid_t type, hid_t) {  // NOLINT
             length *= typesize;
         }
 
-        return {length, nblocks, typesize};
+        const uint32_t lossy = (values.size() >= 4) ? values[3] : 0;
+
+        return {length, nblocks, typesize, lossy};
     }();
 
     if (cb_values[0] == minus_one) {
