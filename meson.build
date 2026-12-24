@@ -17,7 +17,9 @@ charls_inc = charls_proj.get_variable('charls_inc')
 hdf5_dep = dependency('hdf5', language: 'c')
 threads_dep = dependency('threads')
 openmp_dep = dependency('openmp')
-taskflow_dep = subproject('taskflow').get_variable('taskflow_dep')
+if not meson.is_subproject()
+    taskflow_dep = subproject('taskflow').get_variable('taskflow_dep')
+endif
 
 jpegls_filter_dep = declare_dependency(
     include_directories: [
@@ -36,15 +38,14 @@ jpegls_filter_dep = declare_dependency(
     ],
 )
 
-jpegls_filter_async_dep = declare_dependency(
-    compile_args: '-DH5JPEGLS_USE_ASYNC',
-    dependencies: [
-        jpegls_filter_dep,
-        taskflow_dep,
-    ],
-)
+if not meson.is_subproject()
+    jpegls_filter_async_dep = declare_dependency(
+        compile_args: '-DH5JPEGLS_USE_ASYNC',
+        dependencies: [jpegls_filter_dep, taskflow_dep],
+    )
+endif
 
-h5jpegls_lib = library('h5jpegls',
+h5jpegls_lib = shared_module('h5jpegls',
     sources: [
         'h5jpegls.cpp',
     ],
@@ -61,6 +62,11 @@ h5jpegls_lib = library('h5jpegls',
         threads_dep,
     ],
 )
+
+# Consumers need only the plugin, not the standalone examples and tool tests.
+if meson.is_subproject()
+    subdir_done()
+endif
 
 h5repack_exe = find_program('h5repack')
 test_data = files('test-vector/bloated.hdf5')
