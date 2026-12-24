@@ -36,7 +36,7 @@ constexpr int INVALID = -1;
 constexpr unsigned int MAX_LOSSY_ERROR = 65535;
 
 jpegls::subchunk_config_t
-getParams(const size_t cd_nelmts, const unsigned int cd_values[]) {
+getParams(const size_t cd_nelmts, const uint32_t cd_values[]) {
     if (cd_nelmts <= 3 || cd_values[0] == 0 || cd_values[1] == 0 || cd_values[2] == 0 ||
         cd_values[3] > MAX_LOSSY_ERROR) {
         return {INVALID, 0, 0, 0};
@@ -54,7 +54,7 @@ getParams(const size_t cd_nelmts, const unsigned int cd_values[]) {
 
 VISIBLE
 size_t
-codec_filter(unsigned int flags, size_t cd_nelmts, const unsigned int cd_values[], size_t nbytes,
+codec_filter(uint32_t flags, size_t cd_nelmts, const uint32_t cd_values[], size_t nbytes,
              size_t* buf_size, void** buf) {
     const auto config = getParams(cd_nelmts, cd_values);
 
@@ -71,7 +71,7 @@ codec_filter(unsigned int flags, size_t cd_nelmts, const unsigned int cd_values[
 
         filter_pool->lock_buffers();
         /* Input */
-        auto in_buf = static_cast<unsigned char*>(realloc(*buf, nblocks * length * typesize * 2));
+        auto in_buf = static_cast<uint8_t*>(realloc(*buf, nblocks * length * typesize * 2));
         *buf = in_buf;
 
         uint32_t block_size[subchunks];
@@ -86,7 +86,7 @@ codec_filter(unsigned int flags, size_t cd_nelmts, const unsigned int cd_values[
             offset[block] = coffset;
         }
 
-        unsigned char* tbuf[subchunks];
+        uint8_t* tbuf[subchunks];
         vector<std::future<void>> futures;
         // Make a copy of the compressed buffer. Required because we
         // now realloc in_buf.
@@ -145,10 +145,9 @@ codec_filter(unsigned int flags, size_t cd_nelmts, const unsigned int cd_values[
 
 VISIBLE
 herr_t h5jpegls_set_local(hid_t dcpl, hid_t type, hid_t) {  // NOLINT
-    const auto [r, flags,
-                values] = [&]() -> std::tuple<herr_t, unsigned int, std::vector<unsigned int>> {
-        unsigned int flags;
-        std::vector<unsigned int> values(8);
+    const auto filter = [&]() -> std::tuple<herr_t, uint32_t, std::vector<uint32_t>> {
+        uint32_t flags;
+        std::vector<uint32_t> values(8);
         size_t nelements = values.size();
 
         const auto r = H5Pget_filter_by_id(dcpl, H5Z_FILTER_JPEGLS, &flags, &nelements,
@@ -162,6 +161,9 @@ herr_t h5jpegls_set_local(hid_t dcpl, hid_t type, hid_t) {  // NOLINT
         return {r, flags, values};
     }();
 
+    const auto r = std::get<0>(filter);
+    const auto flags = std::get<1>(filter);
+    const auto& values = std::get<2>(filter);
     if (r < 0) {
         return -1;
     }

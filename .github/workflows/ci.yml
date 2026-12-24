@@ -20,11 +20,20 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Install system dependencies
+      - name: Install cached system dependencies
         uses: awalsh128/cache-apt-pkgs-action@v1
         with:
-          packages: hdf5-tools libhdf5-dev libpthread-stubs0-dev pkg-config
+          packages: hdf5-tools libpthread-stubs0-dev pkg-config
           version: 1.0
+          execute_install_scripts: true
+
+      - name: Install HDF5 development package
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libhdf5-dev
+
+      - name: Verify HDF5 discovery
+        run: pkg-config --modversion hdf5
 
       - name: Set up Python
         uses: actions/setup-python@v5
